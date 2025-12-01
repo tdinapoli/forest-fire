@@ -1,6 +1,7 @@
 use rand;
 
 type Forest<const SIZE: usize> = [[CellType; SIZE]; SIZE];
+type LinearForest<const SIZE: usize> = [CellType; SIZE];
 
 type Filter<const SIZE: usize> =
     fn(&Forest<SIZE>, usize, usize, CellType) -> Result<bool, &'static str>;
@@ -85,9 +86,32 @@ pub fn is_cell_type<const SIZE: usize>(
     Ok(forest[i][j] == cell_type)
 }
 
-#[cfg(test)]
+//pub fn propagate<const SIZE: usize>(forest: &Forest<SIZE>) -> Result<(), &'static str> {}
+
+pub fn propagate_linear<const SIZE: usize>(
+    linear_forest: &mut LinearForest<SIZE>,
+) -> Result<(), &'static str> {
+    let mut next_state = *linear_forest;
+    for i in 0..2 * SIZE {
+        let cell = linear_forest[i % SIZE];
+        let next_cell = linear_forest[(i + 1) % SIZE];
+        if cell == CellType::FIRE && next_cell == CellType::TREE {
+            next_state[(i + 1) % SIZE] = CellType::FIRE;
+        }
+    }
+
+    for i in 0..2 * SIZE - 1 {
+        let j = 2 * SIZE - i - 1;
+        let cell = linear_forest[j % SIZE];
+        let next_cell = linear_forest[(j - 1) % SIZE];
+        if cell == CellType::FIRE && next_cell == CellType::TREE {
+            next_state[(j - 1) % SIZE] = CellType::FIRE;
+        }
+    }
+    *linear_forest = next_state;
+    Ok(())
+}
 mod tests {
-    use std::fmt::Error;
 
     use super::*;
 
@@ -100,6 +124,44 @@ mod tests {
     const FOREST_2BY2_TREE: Forest<2> = [
         [CellType::TREE, CellType::TREE],
         [CellType::TREE, CellType::TREE],
+    ];
+
+    const LINEAR_FOREST1: LinearForest<6> = [
+        CellType::FIRE,
+        CellType::TREE,
+        CellType::NOTHING,
+        CellType::TREE,
+        CellType::NOTHING,
+        CellType::TREE,
+    ];
+
+    const LINEAR_FOREST1_RESULT: LinearForest<6> = [
+        CellType::FIRE,
+        CellType::FIRE,
+        CellType::NOTHING,
+        CellType::TREE,
+        CellType::NOTHING,
+        CellType::FIRE,
+    ];
+
+    const LINEAR_FOREST2: LinearForest<7> = [
+        CellType::TREE,
+        CellType::TREE,
+        CellType::NOTHING,
+        CellType::FIRE,
+        CellType::FIRE,
+        CellType::NOTHING,
+        CellType::FIRE,
+    ];
+
+    const LINEAR_FOREST2_RESULT: LinearForest<7> = [
+        CellType::FIRE,
+        CellType::FIRE,
+        CellType::NOTHING,
+        CellType::FIRE,
+        CellType::FIRE,
+        CellType::NOTHING,
+        CellType::FIRE,
     ];
 
     #[test]
@@ -160,5 +222,14 @@ mod tests {
         let mut forest = create_forest::<2>();
         generate::<2>(CellType::TREE, 0.0, &mut forest, allow_all::<2>).unwrap();
         assert_eq!(forest, FOREST_2BY2_NOTHING);
+    }
+
+    #[test]
+    fn propagate_linear1() {
+        let mut linear_forest = LINEAR_FOREST1;
+        dbg!(linear_forest);
+        propagate_linear(&mut linear_forest).unwrap();
+        dbg!(linear_forest);
+        assert_eq!(linear_forest, LINEAR_FOREST1_RESULT);
     }
 }

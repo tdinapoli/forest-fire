@@ -1,0 +1,164 @@
+use rand;
+
+type Forest<const SIZE: usize> = [[CellType; SIZE]; SIZE];
+
+type Filter<const SIZE: usize> =
+    fn(&Forest<SIZE>, usize, usize, CellType) -> Result<bool, &'static str>;
+
+#[derive(Clone, Copy, PartialEq, Debug)]
+pub enum CellType {
+    NOTHING,
+    TREE,
+    FIRE,
+}
+
+pub fn create_forest<const SIZE: usize>() -> Forest<SIZE> {
+    let forest: [[CellType; SIZE]; SIZE] = [[CellType::NOTHING; SIZE]; SIZE];
+    forest
+}
+
+pub fn count_units<const SIZE: usize>(forest: Forest<SIZE>, unit_type: CellType) -> usize {
+    let mut count: usize = 0;
+    for row in forest {
+        for cell in row {
+            if cell == unit_type {
+                count += 1;
+            }
+        }
+    }
+    count
+}
+
+pub fn random_event(chance: f64) -> Result<bool, &'static str> {
+    if chance > 1.0 || chance < 0.0 {
+        return Err("chance value must be between 0 and 1 inclusive, not {chance}");
+    }
+    let result: f64 = rand::random();
+    Ok(result < chance)
+}
+
+pub fn generate<const SIZE: usize>(
+    cell_type: CellType,
+    chance: f64,
+    forest: &mut Forest<SIZE>,
+    filter: Filter<SIZE>,
+) -> Result<&mut Forest<SIZE>, &'static str> {
+    let size = forest.len();
+    if size == 0 {
+        return Err("forest must be non empty");
+    }
+
+    for i in 0..size {
+        for j in 0..size {
+            if random_event(chance)? && filter(&forest, i, j, cell_type).expect("Error in filter") {
+                forest[i][j] = cell_type;
+            }
+        }
+    }
+    Ok(forest)
+}
+
+pub fn allow_all<const SIZE: usize>(
+    _forest: &Forest<SIZE>,
+    _i: usize,
+    _j: usize,
+    _cell_type: CellType,
+) -> Result<bool, &'static str> {
+    Ok(true)
+}
+
+pub fn deny_all<const SIZE: usize>(
+    _forest: &Forest<SIZE>,
+    _i: usize,
+    _j: usize,
+    _cell_type: CellType,
+) -> Result<bool, &'static str> {
+    Ok(false)
+}
+
+pub fn is_cell_type<const SIZE: usize>(
+    forest: &Forest<SIZE>,
+    i: usize,
+    j: usize,
+    cell_type: CellType,
+) -> Result<bool, &'static str> {
+    Ok(forest[i][j] == cell_type)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fmt::Error;
+
+    use super::*;
+
+    const EMPTY_FOREST: Forest<0> = [];
+    const FOREST_2BY2_NOTHING: Forest<2> = [
+        [CellType::NOTHING, CellType::NOTHING],
+        [CellType::NOTHING, CellType::NOTHING],
+    ];
+
+    const FOREST_2BY2_TREE: Forest<2> = [
+        [CellType::TREE, CellType::TREE],
+        [CellType::TREE, CellType::TREE],
+    ];
+
+    #[test]
+    fn create_empty_forest() {
+        let forest = create_forest::<0>();
+        assert_eq!(forest, EMPTY_FOREST);
+    }
+
+    #[test]
+    fn create_2by2_nothing_forest() {
+        let forest = create_forest::<2>();
+        assert_eq!(forest, FOREST_2BY2_NOTHING);
+    }
+
+    #[test]
+    fn count_4_nothing() {
+        let counts = count_units(FOREST_2BY2_NOTHING, CellType::NOTHING);
+        assert_eq!(counts, 4);
+    }
+
+    #[test]
+    fn count_empty_nothing() {
+        let counts = count_units(EMPTY_FOREST, CellType::NOTHING);
+        assert_eq!(counts, 0);
+    }
+
+    #[test]
+    fn count_4_nothing_fire() {
+        let counts = count_units(FOREST_2BY2_NOTHING, CellType::FIRE);
+        assert_eq!(counts, 0);
+    }
+
+    #[test]
+    fn random_event_error() {
+        let result = random_event(10.0);
+        assert!(result.is_err());
+    }
+
+    #[test]
+    fn random_event_false() {
+        assert_eq!(random_event(0.0), Ok(false));
+    }
+
+    #[test]
+    fn random_event_true() {
+        assert_eq!(random_event(1.0), Ok(true));
+    }
+
+    #[test]
+    fn fill_forest_with_trees() {
+        let mut forest = create_forest::<2>();
+        generate::<2>(CellType::TREE, 1.0, &mut forest, allow_all::<2>).unwrap();
+        assert_eq!(forest, FOREST_2BY2_TREE);
+    }
+
+    #[test]
+    fn unchanged_forest() {
+        let mut forest = create_forest::<2>();
+        generate::<2>(CellType::TREE, 0.0, &mut forest, allow_all::<2>).unwrap();
+        assert_eq!(forest, FOREST_2BY2_NOTHING);
+    }
+}

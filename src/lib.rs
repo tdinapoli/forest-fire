@@ -86,15 +86,33 @@ pub fn is_cell_type<const SIZE: usize>(
     Ok(forest[i][j] == cell_type)
 }
 
-//pub fn propagate<const SIZE: usize>(forest: &Forest<SIZE>) -> Result<(), &'static str> {}
+pub fn propagate<const SIZE: usize>(forest: &mut Forest<SIZE>) -> Result<(), &'static str> {
+    for row in forest.iter_mut() {
+        propagate_linear(row)?;
+    }
+
+    for j in 0..SIZE {
+        let mut column: LinearForest<SIZE> = [CellType::NOTHING; SIZE];
+        for i in 0..SIZE {
+            column[i] = forest[i][j];
+        }
+        propagate_linear(&mut column)?;
+
+        for i in 0..SIZE {
+            forest[i][j] = column[i];
+        }
+    }
+
+    Ok(())
+}
 
 pub fn propagate_linear<const SIZE: usize>(
     linear_forest: &mut LinearForest<SIZE>,
 ) -> Result<(), &'static str> {
     let mut next_state = *linear_forest;
     for i in 0..2 * SIZE {
-        let cell = linear_forest[i % SIZE];
-        let next_cell = linear_forest[(i + 1) % SIZE];
+        let cell = next_state[i % SIZE];
+        let next_cell = next_state[(i + 1) % SIZE];
         if cell == CellType::FIRE && next_cell == CellType::TREE {
             next_state[(i + 1) % SIZE] = CellType::FIRE;
         }
@@ -102,8 +120,8 @@ pub fn propagate_linear<const SIZE: usize>(
 
     for i in 0..2 * SIZE - 1 {
         let j = 2 * SIZE - i - 1;
-        let cell = linear_forest[j % SIZE];
-        let next_cell = linear_forest[(j - 1) % SIZE];
+        let cell = next_state[j % SIZE];
+        let next_cell = next_state[(j - 1) % SIZE];
         if cell == CellType::FIRE && next_cell == CellType::TREE {
             next_state[(j - 1) % SIZE] = CellType::FIRE;
         }
@@ -162,6 +180,75 @@ mod tests {
         CellType::FIRE,
         CellType::NOTHING,
         CellType::FIRE,
+    ];
+
+    const LINEAR_FOREST3: LinearForest<5> = [
+        CellType::TREE,
+        CellType::TREE,
+        CellType::FIRE,
+        CellType::NOTHING,
+        CellType::TREE,
+    ];
+    const LINEAR_FOREST3_RESULT: LinearForest<5> = [
+        CellType::FIRE,
+        CellType::FIRE,
+        CellType::FIRE,
+        CellType::NOTHING,
+        CellType::FIRE,
+    ];
+
+    const FOREST_2D: Forest<4> = [
+        [
+            CellType::FIRE,
+            CellType::TREE,
+            CellType::NOTHING,
+            CellType::TREE,
+        ],
+        [
+            CellType::TREE,
+            CellType::NOTHING,
+            CellType::NOTHING,
+            CellType::NOTHING,
+        ],
+        [
+            CellType::NOTHING,
+            CellType::NOTHING,
+            CellType::TREE,
+            CellType::NOTHING,
+        ],
+        [
+            CellType::TREE,
+            CellType::FIRE,
+            CellType::NOTHING,
+            CellType::TREE,
+        ],
+    ];
+
+    const FOREST_2D_RESULT: Forest<4> = [
+        [
+            CellType::FIRE,
+            CellType::FIRE,
+            CellType::NOTHING,
+            CellType::FIRE,
+        ],
+        [
+            CellType::FIRE,
+            CellType::NOTHING,
+            CellType::NOTHING,
+            CellType::NOTHING,
+        ],
+        [
+            CellType::NOTHING,
+            CellType::NOTHING,
+            CellType::TREE,
+            CellType::NOTHING,
+        ],
+        [
+            CellType::FIRE,
+            CellType::FIRE,
+            CellType::NOTHING,
+            CellType::FIRE,
+        ],
     ];
 
     #[test]
@@ -231,5 +318,23 @@ mod tests {
         propagate_linear(&mut linear_forest).unwrap();
         dbg!(linear_forest);
         assert_eq!(linear_forest, LINEAR_FOREST1_RESULT);
+    }
+
+    #[test]
+    fn propagate_linear2() {
+        let mut linear_forest = LINEAR_FOREST3;
+        dbg!(linear_forest);
+        propagate_linear(&mut linear_forest).unwrap();
+        dbg!(linear_forest);
+        assert_eq!(linear_forest, LINEAR_FOREST3_RESULT);
+    }
+
+    #[test]
+    fn propagate_2d() {
+        let mut forest = FOREST_2D;
+        dbg!(forest);
+        propagate(&mut forest).unwrap();
+        dbg!(forest);
+        assert_eq!(forest, FOREST_2D_RESULT);
     }
 }

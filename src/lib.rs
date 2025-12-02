@@ -43,7 +43,7 @@ pub fn generate<const SIZE: usize>(
     chance: f64,
     forest: &mut Forest<SIZE>,
     filter: Filter<SIZE>,
-) -> Result<&mut Forest<SIZE>, &'static str> {
+) -> Result<(), &'static str> {
     let size = forest.len();
     if size == 0 {
         return Err("forest must be non empty");
@@ -56,7 +56,7 @@ pub fn generate<const SIZE: usize>(
             }
         }
     }
-    Ok(forest)
+    Ok(())
 }
 
 pub fn allow_all<const SIZE: usize>(

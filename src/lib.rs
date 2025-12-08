@@ -1,3 +1,5 @@
+use std::{ops::Deref, path::Iter, usize};
+
 use rand;
 
 type Forest<const SIZE: usize> = [[CellType; SIZE]; SIZE];
@@ -5,6 +7,27 @@ type LinearForest<const SIZE: usize> = [CellType; SIZE];
 
 type Filter<const SIZE: usize> =
     fn(&Forest<SIZE>, usize, usize, CellType) -> Result<bool, &'static str>;
+
+#[derive(Clone, Copy)]
+pub struct Chance(f64);
+
+impl Chance {
+    pub fn try_new(chance: f64) -> Result<Self, &'static str> {
+        if chance < 0.0 || chance > 1.0 {
+            Err("la chance debe estar entre 0 y 1")
+        } else {
+            Ok(Self(chance))
+        }
+    }
+}
+
+impl Deref for Chance {
+    type Target = f64;
+
+    fn deref(&self) -> &Self::Target {
+        &self.0
+    }
+}
 
 #[derive(Clone, Copy, PartialEq, Debug)]
 pub enum CellType {
@@ -30,17 +53,14 @@ pub fn count_units<const SIZE: usize>(forest: Forest<SIZE>, unit_type: CellType)
     count
 }
 
-pub fn random_event(chance: f64) -> Result<bool, &'static str> {
-    if chance > 1.0 || chance < 0.0 {
-        return Err("chance value must be between 0 and 1 inclusive, not {chance}");
-    }
+pub fn random_event(chance: Chance) -> bool {
     let result: f64 = rand::random();
-    Ok(result < chance)
+    result < *chance
 }
 
 pub fn generate<const SIZE: usize>(
     cell_type: CellType,
-    chance: f64,
+    chance: Chance,
     forest: &mut Forest<SIZE>,
     filter: Filter<SIZE>,
 ) -> Result<(), &'static str> {
@@ -51,7 +71,7 @@ pub fn generate<const SIZE: usize>(
 
     for i in 0..size {
         for j in 0..size {
-            if random_event(chance)? && filter(&forest, i, j, cell_type).expect("Error in filter") {
+            if random_event(chance) && filter(&forest, i, j, cell_type).expect("Error in filter") {
                 forest[i][j] = cell_type;
             }
         }

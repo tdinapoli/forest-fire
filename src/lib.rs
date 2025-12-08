@@ -227,6 +227,38 @@ pub fn print_reader<const SIZE: usize>(forest: &Forest<SIZE>) -> Result<(), &'st
     Ok(())
 }
 
+// ...existing code...
+const FOREST_OUTPUT_PATH: &str = "forest_state.log";
+
+pub fn write_forest_to_file<const SIZE: usize>(forest: &Forest<SIZE>) -> Result<(), &'static str> {
+    use std::fs::OpenOptions;
+    use std::io::Write;
+
+    let mut file = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(FOREST_OUTPUT_PATH)
+        .map_err(|_| "cannot open or create output file")?;
+
+    writeln!(file, "---- FOREST STATE ----").map_err(|_| "write error")?;
+
+    for i in 0..SIZE {
+        let mut line = String::with_capacity(SIZE);
+        for j in 0..SIZE {
+            let ch = match forest[i][j] {
+                CellType::NOTHING => '.',
+                CellType::TREE => 'T',
+                CellType::FIRE => 'F',
+            };
+            line.push(ch);
+        }
+        writeln!(file, "{}", line).map_err(|_| "write error")?;
+    }
+
+    writeln!(file).map_err(|_| "write error")?;
+    Ok(())
+}
+
 mod tests {
 
     use super::*;

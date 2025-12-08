@@ -106,9 +106,9 @@ pub fn is_cell_type<const SIZE: usize>(
     Ok(forest[i][j] == cell_type)
 }
 
-pub fn propagate<const SIZE: usize>(forest: &mut Forest<SIZE>) -> Result<(), &'static str> {
+pub fn propagate<const SIZE: usize>(forest: &mut Forest<SIZE>) -> () {
     for row in forest.iter_mut() {
-        propagate_linear(row)?;
+        propagate_linear(row);
     }
 
     for j in 0..SIZE {
@@ -116,7 +116,7 @@ pub fn propagate<const SIZE: usize>(forest: &mut Forest<SIZE>) -> Result<(), &'s
         for i in 0..SIZE {
             column[i] = forest[i][j];
         }
-        propagate_linear(&mut column)?;
+        propagate_linear(&mut column);
 
         for i in 0..SIZE {
             forest[i][j] = column[i];
@@ -126,9 +126,7 @@ pub fn propagate<const SIZE: usize>(forest: &mut Forest<SIZE>) -> Result<(), &'s
     Ok(())
 }
 
-pub fn propagate_linear<const SIZE: usize>(
-    linear_forest: &mut LinearForest<SIZE>,
-) -> Result<(), &'static str> {
+pub fn propagate_linear<const SIZE: usize>(linear_forest: &mut LinearForest<SIZE>) -> () {
     let mut next_state = *linear_forest;
     for i in 0..2 * SIZE {
         let cell = next_state[i % SIZE];

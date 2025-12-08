@@ -355,31 +355,35 @@ mod tests {
 
     #[test]
     fn random_event_error() {
-        let result = random_event(10.0);
-        assert!(result.is_err());
+        let chance = Chance::try_new(10.0);
+        assert!(chance.is_err());
     }
 
     #[test]
     fn random_event_false() {
-        assert_eq!(random_event(0.0), Ok(false));
+        let chance = Chance::try_new(0.0).unwrap();
+        assert_eq!(random_event(chance), false);
     }
 
     #[test]
     fn random_event_true() {
-        assert_eq!(random_event(1.0), Ok(true));
+        let chance = Chance::try_new(1.0).unwrap();
+        assert_eq!(random_event(chance), true);
     }
 
     #[test]
     fn fill_forest_with_trees() {
         let mut forest = create_forest::<2>();
-        generate::<2>(CellType::TREE, 1.0, &mut forest, allow_all::<2>).unwrap();
+        let chance = Chance::try_new(1.0).unwrap();
+        generate::<2>(CellType::TREE, chance, &mut forest, allow_all::<2>).unwrap();
         assert_eq!(forest, FOREST_2BY2_TREE);
     }
 
     #[test]
     fn unchanged_forest() {
         let mut forest = create_forest::<2>();
-        generate::<2>(CellType::TREE, 0.0, &mut forest, allow_all::<2>).unwrap();
+        let chance = Chance::try_new(0.0).unwrap();
+        generate::<2>(CellType::TREE, chance, &mut forest, allow_all::<2>).unwrap();
         assert_eq!(forest, FOREST_2BY2_NOTHING);
     }
 
@@ -387,7 +391,7 @@ mod tests {
     fn propagate_linear1() {
         let mut linear_forest = LINEAR_FOREST1;
         dbg!(linear_forest);
-        propagate_linear(&mut linear_forest).unwrap();
+        propagate_linear(&mut linear_forest);
         dbg!(linear_forest);
         assert_eq!(linear_forest, LINEAR_FOREST1_RESULT);
     }
@@ -396,7 +400,7 @@ mod tests {
     fn propagate_linear2() {
         let mut linear_forest = LINEAR_FOREST3;
         dbg!(linear_forest);
-        propagate_linear(&mut linear_forest).unwrap();
+        propagate_linear(&mut linear_forest);
         dbg!(linear_forest);
         assert_eq!(linear_forest, LINEAR_FOREST3_RESULT);
     }
@@ -405,7 +409,7 @@ mod tests {
     fn propagate_2d() {
         let mut forest = FOREST_2D;
         dbg!(forest);
-        propagate(&mut forest).unwrap();
+        propagate(&mut forest);
         dbg!(forest);
         assert_eq!(forest, FOREST_2D_RESULT);
     }

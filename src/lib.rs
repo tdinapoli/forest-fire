@@ -122,8 +122,6 @@ pub fn propagate<const SIZE: usize>(forest: &mut Forest<SIZE>) -> () {
             forest[i][j] = column[i];
         }
     }
-
-    Ok(())
 }
 
 pub fn propagate_linear<const SIZE: usize>(linear_forest: &mut LinearForest<SIZE>) -> () {
@@ -174,7 +172,11 @@ pub struct Simulation<const SIZE: usize> {
 }
 
 impl<const SIZE: usize> Simulation<SIZE> {
-    pub fn new(max_iteration: u32, chance_fire: Chance, chance_growing: Chance) -> Simulation<SIZE> {
+    pub fn new(
+        max_iteration: u32,
+        chance_fire: Chance,
+        chance_growing: Chance,
+    ) -> Simulation<SIZE> {
         let forest = create_forest::<SIZE>();
         Simulation::<SIZE> {
             forest: forest,
@@ -187,20 +189,44 @@ impl<const SIZE: usize> Simulation<SIZE> {
 
     pub fn simulate_step(
         &mut self,
-        forest: &mut Forest<SIZE>,
         chance_growing: Chance,
         chance_fire: Chance,
     ) -> Result<(), &'static str> {
         // generate trees in the empty sites of the forest
-        generate(CellType::TREE, chance_growing, forest, nothing_filter)
-            .expect("problem generating trees");
+        generate(
+            CellType::TREE,
+            chance_growing,
+            &mut self.forest,
+            nothing_filter,
+        )
+        .expect("problem generating trees");
         // set trees on fire
-        generate(CellType::FIRE, chance_fire, forest, tree_filter)
+        generate(CellType::FIRE, chance_fire, &mut self.forest, tree_filter)
             .expect("problem setting trees on fire");
         // propagate the fire
-        propagate(forest);
+        propagate(&mut self.forest);
+        Ok(())
+    }
+
+    pub fn simulate<F>(&mut self, reader: F) -> Result<(), &'static str>
+    where
+        F: Fn(&Forest<SIZE>) -> Result<(), &'static str>,
+    {
+        while self.current_iteration < self.max_iteration {
+            self.simulate_step(self.chance_growing, self.chance_fire)?;
+            reader(&self.forest)?;
+            self.current_iteration = self.current_iteration + 1;
+        }
+        Ok(())
+    }
+}
+
+pub fn print_reader<const SIZE: usize>(forest: &Forest<SIZE>) -> Result<(), &'static str> {
+    println!("hola");
+    dbg!(forest);
     Ok(())
 }
+
 mod tests {
 
     use super::*;
@@ -412,5 +438,15 @@ mod tests {
         propagate(&mut forest);
         dbg!(forest);
         assert_eq!(forest, FOREST_2D_RESULT);
+    }
+
+    #[test]
+    fn print_forest() {
+        let chance_fire = Chance::try_new(0.2).unwrap();
+        let chance_growing = Chance::try_new(0.3).unwrap();
+        let max_iteration = 100;
+        let mut sim = Simulation::<10>::new(max_iteration, chance_fire, chance_growing);
+
+        sim.simulate(print_reader).unwrap();
     }
 }

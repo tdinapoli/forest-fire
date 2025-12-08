@@ -145,6 +145,60 @@ pub fn propagate_linear<const SIZE: usize>(linear_forest: &mut LinearForest<SIZE
         }
     }
     *linear_forest = next_state;
+}
+
+pub fn nothing_filter<const SIZE: usize>(
+    forest: &Forest<SIZE>,
+    i: usize,
+    j: usize,
+    _: CellType,
+) -> Result<bool, &'static str> {
+    is_cell_type(forest, i, j, CellType::NOTHING)
+}
+
+pub fn tree_filter<const SIZE: usize>(
+    forest: &Forest<SIZE>,
+    i: usize,
+    j: usize,
+    _: CellType,
+) -> Result<bool, &'static str> {
+    is_cell_type(forest, i, j, CellType::TREE)
+}
+
+pub struct Simulation<const SIZE: usize> {
+    forest: Forest<SIZE>,
+    current_iteration: u32,
+    max_iteration: u32,
+    chance_fire: Chance,
+    chance_growing: Chance,
+}
+
+impl<const SIZE: usize> Simulation<SIZE> {
+    pub fn new(max_iteration: u32, chance_fire: Chance, chance_growing: Chance) -> Simulation<SIZE> {
+        let forest = create_forest::<SIZE>();
+        Simulation::<SIZE> {
+            forest: forest,
+            current_iteration: 0,
+            max_iteration: max_iteration,
+            chance_fire: chance_fire,
+            chance_growing: chance_growing,
+        }
+    }
+
+    pub fn simulate_step(
+        &mut self,
+        forest: &mut Forest<SIZE>,
+        chance_growing: Chance,
+        chance_fire: Chance,
+    ) -> Result<(), &'static str> {
+        // generate trees in the empty sites of the forest
+        generate(CellType::TREE, chance_growing, forest, nothing_filter)
+            .expect("problem generating trees");
+        // set trees on fire
+        generate(CellType::FIRE, chance_fire, forest, tree_filter)
+            .expect("problem setting trees on fire");
+        // propagate the fire
+        propagate(forest);
     Ok(())
 }
 mod tests {

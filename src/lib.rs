@@ -125,25 +125,26 @@ pub fn propagate<const SIZE: usize>(forest: &mut Forest<SIZE>) -> () {
     }
 }
 
-pub fn propagate_linear<const SIZE: usize>(linear_forest: &mut LinearForest<SIZE>) -> () {
-    let mut next_state = *linear_forest;
-    for i in 0..2 * SIZE {
-        let cell = next_state[i % SIZE];
-        let next_cell = next_state[(i + 1) % SIZE];
-        if cell == CellType::FIRE && next_cell == CellType::TREE {
-            next_state[(i + 1) % SIZE] = CellType::FIRE;
+pub fn find_tree_neighbors<const SIZE: usize>(
+    forest: &Forest<SIZE>,
+    i: usize,
+    j: usize,
+) -> Vec<(usize, usize)> {
+    let mut tree_neighbors: Vec<(usize, usize)> = Vec::new();
+    let i = i + SIZE;
+    let j = j + SIZE;
+    let coords = vec![
+        ((i + 1) % SIZE, j % SIZE),
+        ((i - 1) % SIZE, j % SIZE),
+        (i % SIZE, (j + 1) % SIZE),
+        (i % SIZE, (j - 1) % SIZE),
+    ];
+    for coord in coords {
+        if forest[coord.0][coord.1] == CellType::TREE {
+            tree_neighbors.push(coord);
         }
     }
-
-    for i in 0..2 * SIZE - 1 {
-        let j = 2 * SIZE - i - 1;
-        let cell = next_state[j % SIZE];
-        let next_cell = next_state[(j - 1) % SIZE];
-        if cell == CellType::FIRE && next_cell == CellType::TREE {
-            next_state[(j - 1) % SIZE] = CellType::FIRE;
-        }
-    }
-    *linear_forest = next_state;
+    tree_neighbors
 }
 
 pub fn nothing_filter<const SIZE: usize>(

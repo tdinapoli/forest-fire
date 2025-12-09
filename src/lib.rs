@@ -4,6 +4,7 @@ use rand;
 
 type Forest<const SIZE: usize> = [[CellType; SIZE]; SIZE];
 type LinearForest<const SIZE: usize> = [CellType; SIZE];
+pub type Forest<const SIZE: usize> = [LinearForest<SIZE>; SIZE];
 
 type Filter<const SIZE: usize> =
     fn(&Forest<SIZE>, usize, usize, CellType) -> Result<bool, &'static str>;

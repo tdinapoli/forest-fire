@@ -165,6 +165,15 @@ pub fn tree_filter<const SIZE: usize>(
     is_cell_type(forest, i, j, CellType::TREE)
 }
 
+pub fn fire_filter<const SIZE: usize>(
+    forest: &Forest<SIZE>,
+    i: usize,
+    j: usize,
+    _: CellType,
+) -> Result<bool, &'static str> {
+    is_cell_type(forest, i, j, CellType::FIRE)
+}
+
 pub struct Simulation<const SIZE: usize> {
     forest: Forest<SIZE>,
     current_iteration: u32,

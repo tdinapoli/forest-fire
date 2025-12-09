@@ -216,6 +216,15 @@ impl<const SIZE: usize> Simulation<SIZE> {
             .expect("problem setting trees on fire");
         // propagate the fire
         propagate(&mut self.forest);
+
+        //clean forest
+        generate(
+            CellType::NOTHING,
+            Chance::try_new(1.0).unwrap(),
+            &mut self.forest,
+            fire_filter,
+        )
+        .expect("problem cleaning the forest");
         Ok(())
     }
 

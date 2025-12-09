@@ -117,11 +117,21 @@ pub fn propagate<const SIZE: usize>(forest: &mut Forest<SIZE>) -> () {
         for i in 0..SIZE {
             column[i] = forest[i][j];
         }
-        propagate_linear(&mut column);
+}
 
-        for i in 0..SIZE {
-            forest[i][j] = column[i];
-        }
+pub fn dfs<const SIZE: usize>(
+    forest: &Forest<SIZE>,
+    i: usize,
+    j: usize,
+    already_visited: &mut Vec<(usize, usize)>,
+) -> () {
+    if already_visited.contains(&(i, j)) {
+        return;
+    }
+    already_visited.push((i, j));
+
+    for (ni, nj) in find_tree_neighbors(&*forest, i, j) {
+        dfs(&forest, ni, nj, already_visited);
     }
 }
 

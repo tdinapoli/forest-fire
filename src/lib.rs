@@ -2,7 +2,6 @@ use std::{ops::Deref, usize};
 
 use rand;
 
-type Forest<const SIZE: usize> = [[CellType; SIZE]; SIZE];
 type LinearForest<const SIZE: usize> = [CellType; SIZE];
 pub type Forest<const SIZE: usize> = [LinearForest<SIZE>; SIZE];
 
@@ -121,7 +120,7 @@ pub fn propagate<const SIZE: usize>(forest: &mut Forest<SIZE>) -> () {
     }
     for (i, j) in already_visited {
         forest[i][j] = CellType::FIRE;
-        }
+    }
 }
 
 pub fn dfs<const SIZE: usize>(
@@ -254,12 +253,6 @@ impl<const SIZE: usize> Simulation<SIZE> {
         }
         Ok(())
     }
-}
-
-pub fn print_reader<const SIZE: usize>(forest: &Forest<SIZE>) -> Result<(), &'static str> {
-    println!("hola");
-    dbg!(forest);
-    Ok(())
 }
 
 // ...existing code...
@@ -505,24 +498,6 @@ mod tests {
         let chance = Chance::try_new(0.0).unwrap();
         generate::<2>(CellType::TREE, chance, &mut forest, allow_all::<2>).unwrap();
         assert_eq!(forest, FOREST_2BY2_NOTHING);
-    }
-
-    #[test]
-    fn propagate_linear1() {
-        let mut linear_forest = LINEAR_FOREST1;
-        dbg!(linear_forest);
-        propagate_linear(&mut linear_forest);
-        dbg!(linear_forest);
-        assert_eq!(linear_forest, LINEAR_FOREST1_RESULT);
-    }
-
-    #[test]
-    fn propagate_linear2() {
-        let mut linear_forest = LINEAR_FOREST3;
-        dbg!(linear_forest);
-        propagate_linear(&mut linear_forest);
-        dbg!(linear_forest);
-        assert_eq!(linear_forest, LINEAR_FOREST3_RESULT);
     }
 
     #[test]

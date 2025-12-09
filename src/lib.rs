@@ -108,14 +108,19 @@ pub fn is_cell_type<const SIZE: usize>(
 }
 
 pub fn propagate<const SIZE: usize>(forest: &mut Forest<SIZE>) -> () {
-    for row in forest.iter_mut() {
-        propagate_linear(row);
+    let mut already_visited: Vec<(usize, usize)> = Vec::new();
+    for i in 0..SIZE {
+        for j in 0..SIZE {
+            if already_visited.contains(&(i, j)) {
+                continue;
+            }
+            if forest[i][j] == CellType::FIRE {
+                dfs(&forest, i, j, &mut already_visited);
+            }
+        }
     }
-
-    for j in 0..SIZE {
-        let mut column: LinearForest<SIZE> = [CellType::NOTHING; SIZE];
-        for i in 0..SIZE {
-            column[i] = forest[i][j];
+    for (i, j) in already_visited {
+        forest[i][j] = CellType::FIRE;
         }
 }
 

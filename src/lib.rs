@@ -416,6 +416,33 @@ mod tests {
         ],
     ];
 
+    const FOREST_2D_DFS: Forest<4> = [
+        [
+            CellType::FIRE,
+            CellType::TREE,
+            CellType::NOTHING,
+            CellType::TREE,
+        ],
+        [
+            CellType::TREE,
+            CellType::NOTHING,
+            CellType::NOTHING,
+            CellType::NOTHING,
+        ],
+        [
+            CellType::TREE,
+            CellType::TREE,
+            CellType::TREE,
+            CellType::TREE,
+        ],
+        [
+            CellType::TREE,
+            CellType::FIRE,
+            CellType::NOTHING,
+            CellType::TREE,
+        ],
+    ];
+
     #[test]
     fn create_empty_forest() {
         let forest = create_forest::<0>();
@@ -514,6 +541,45 @@ mod tests {
         let max_iteration = 100;
         let mut sim = Simulation::<10>::new(max_iteration, chance_fire, chance_growing);
 
-        sim.simulate(print_reader).unwrap();
+        sim.simulate(write_forest_to_file).unwrap();
+    }
+
+    #[test]
+    fn test_neighbor_finder() {
+        let neighbors = find_tree_neighbors::<4>(&FOREST_2D, 0, 0);
+        let neighbors_result = vec![(0, 1), (1, 0), (0, 3), (3, 0)];
+        assert!(neighbors_result.contains(&neighbors[0]));
+        assert!(neighbors_result.contains(&neighbors[1]));
+        assert!(neighbors_result.contains(&neighbors[2]));
+        assert!(neighbors_result.contains(&neighbors[3]));
+    }
+
+    #[test]
+    fn test_dfs() {
+        let mut already_visited: Vec<(usize, usize)> = Vec::new();
+        let expected_result = [
+            (0, 0),
+            (1, 0),
+            (0, 1),
+            (2, 0),
+            (2, 1),
+            (2, 2),
+            (2, 3),
+            (3, 0),
+            (3, 3),
+            (0, 3),
+        ];
+        dfs(&FOREST_2D_DFS, 0, 0, &mut already_visited);
+        for tup in already_visited {
+            dbg!(&tup);
+            assert!(expected_result.contains(&tup))
+        }
+    }
+
+    #[test]
+    fn test_propagate2() {
+        let mut forest = FOREST_2D;
+        propagate(&mut forest);
+        assert_eq!(forest, FOREST_2D_RESULT);
     }
 }
